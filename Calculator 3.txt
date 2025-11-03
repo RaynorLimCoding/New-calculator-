@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Converter & Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d10; /* Darker background for the page */
+        }
+        .main-card {
+            /* Retain dark background for the overall card frame */
+            background-color: #1f2937; /* Dark Gray 800 */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Calculator Button Styles (Dark Theme) */
+        .calc-btn {
+            @apply p-4 text-xl font-semibold rounded-full transition duration-100;
+            transform-origin: center;
+        }
+        .num-btn { background-color: #3f3f46; color: #e5e7eb; } /* Gray-700 */
+        .op-btn { background-color: #d97706; color: white; } /* Amber-600 */
+        .utility-btn { background-color: #ef4444; color: white; } /* Red-500 */
+        .calc-btn:active, .calc-btn.scale-90 { transform: scale(0.95); }
+
+        /* Base Field Styles (Dynamically controlled by JS for light/dark mode) */
+        .input-field {
+            @apply w-full px-4 py-3 border rounded-xl focus:ring-amber-500 focus:border-amber-500 transition duration-150 shadow-sm text-right;
+        }
+        .result-box {
+            @apply p-4 border font-mono text-xl md:text-2xl rounded-xl break-words select-all transition duration-300;
+        }
+        
+        /* Tab Styles (Shared) */
+        .tab-active { @apply bg-amber-600 text-white; }
+        .tab-inactive { @apply bg-gray-700 text-gray-300; }
+        
+        /* Category Button Styles (Category-Specific Colors) */
+        .cat-length-active { @apply bg-amber-500 text-white; }
+        .cat-volume-active { @apply bg-blue-500 text-white; }
+        .cat-temp-active { @apply bg-emerald-500 text-white; }
+        .cat-currency-active { @apply bg-indigo-500 text-white; }
+        .cat-inactive { @apply bg-gray-600 text-gray-300; }
+        
+        /* Ensure all color classes are parsed by Tailwind */
+        .text-amber-800, .text-blue-800, .text-emerald-800, .text-indigo-800 {}
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Card Container -->
+    <div class="main-card w-full max-w-md rounded-2xl p-6 md:p-8">
+        <h1 class="text-3xl font-bold text-gray-200 mb-2 text-center">
+            Universal Tool
+        </h1>
+        <p class="text-center text-gray-400 mb-6">
+            Calculator & Multi-Unit Converter
+        </p>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="flex mb-6 rounded-xl overflow-hidden shadow-inner border border-gray-700">
+            <button
+                id="tabConverter"
+                class="w-1/2 py-3 text-center font-medium transition duration-200"
+                onclick="setMode('converter')"
+            >
+                Unit Converter
+            </button>
+            <button
+                id="tabCalculator"
+                class="w-1/2 py-3 text-center font-medium transition duration-200"
+                onclick="setMode('calculator')"
+            >
+                Calculator
+            </button>
+        </div>
+
+        <!-- SHARED DISPLAY/INPUT -->
+        <div class="mb-6">
+            <label for="inputValue" class="block text-sm font-medium text-gray-400 mb-2">
+                <span id="inputLabel">Value to Convert</span>
+            </label>
+            <!-- This input class will be controlled by JS for light/dark/font style -->
+            <input
+                type="text"
+                id="inputValue"
+                placeholder="0"
+                class="input-field text-2xl font-mono"
+                value="1"
+            >
+        </div>
+
+        <!-- === UNIT CONVERTER MODE (Light Backdrop) === -->
+        <div id="converterMode" class="space-y-6 hidden bg-white rounded-xl p-4 -mx-4 -mb-4 shadow-xl">
+            <!-- Category Selector -->
+            <div class="flex space-x-2 -mt-2">
+                <button onclick="setCategory('Length')" id="catLengthBtn" class="py-2 px-1 text-center rounded-lg text-sm font-semibold transition duration-200 shadow-md w-1/4 cat-length-active">Length</button>
+                <button onclick="setCategory('Volume')" id="catVolumeBtn" class="py-2 px-1 text-center rounded-lg text-sm font-semibold transition duration-200 shadow-md w-1/4 cat-inactive">Volume</button>
+                <button onclick="setCategory('Temperature')" id="catTempBtn" class="py-2 px-1 text-center rounded-lg text-sm font-semibold transition duration-200 shadow-md w-1/4 cat-inactive">Temp</button>
+                <button onclick="setCategory('Currency')" id="catCurrencyBtn" class="py-2 px-1 text-center rounded-lg text-sm font-semibold transition duration-200 shadow-md w-1/4 cat-inactive">Currency</button>
+            </div>
+
+            <!-- Conversion Blocks Container -->
+            <div id="unitSelectionContainer" class="pt-2">
+                
+                <!-- Length Conversion Block -->
+                <div id="lengthConversionBlock" class="space-y-4">
+                    <div>
+                        <!-- Headings now use the 'unit-label' class for color control -->
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert From</label>
+                        <select id="fromUnitLength" class="input-field text-base" onchange="convertUnit()">
+                            <option value="cm">Centimeters (cm)</option>
+                            <option value="m" selected>Meters (m)</option>
+                            <option value="km">Kilometers (km)</option>
+                            <option value="mi">Miles (mi)</option>
+                        </select>
+                    </div>
+                    <!-- Arrow for Length (Amber) -->
+                    <div class="flex justify-center py-2 text-amber-600">↓</div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert To</label>
+                        <select id="toUnitLength" class="input-field text-base" onchange="convertUnit()">
+                            <option value="cm">Centimeters (cm)</option>
+                            <option value="m">Meters (m)</option>
+                            <option value="km" selected>Kilometers (km)</option>
+                            <option value="mi">Miles (mi)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Volume Conversion Block -->
+                <div id="volumeConversionBlock" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert From</label>
+                        <select id="fromUnitVolume" class="input-field text-base" onchange="convertUnit()">
+                            <option value="ml">Milliliters (ml)</option>
+                            <option value="l" selected>Liters (l)</option>
+                            <option value="m3">Cubic Meters (m³)</option>
+                            <option value="gal">Gallons (gal)</option>
+                        </select>
+                    </div>
+                    <!-- Arrow for Volume (Blue) -->
+                    <div class="flex justify-center py-2 text-blue-600">↓</div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert To</label>
+                        <select id="toUnitVolume" class="input-field text-base" onchange="convertUnit()">
+                            <option value="ml">Milliliters (ml)</option>
+                            <option value="l">Liters (l)</option>
+                            <option value="m3" selected>Cubic Meters (m³)</option>
+                            <option value="gal">Gallons (gal)</option>
+                        </select>
+                    </div>
+                </div> 
+
+                <!-- Temperature Conversion Block -->
+                <div id="tempConversionBlock" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert From</label>
+                        <select id="fromUnitTemperature" class="input-field text-base" onchange="convertUnit()">
+                            <option value="C">Celsius (°C)</option>
+                            <option value="F">Fahrenheit (°F)</option>
+                        </select>
+                    </div>
+                    <!-- Arrow for Temperature (Emerald) -->
+                    <div class="flex justify-center py-2 text-emerald-600">↓</div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert To</label>
+                        <select id="toUnitTemperature" class="input-field text-base" onchange="convertUnit()">
+                            <option value="C">Celsius (°C)</option>
+                            <option value="F" selected>Fahrenheit (°F)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Currency Conversion Block -->
+                <div id="currencyConversionBlock" class="space-y-4 hidden">
+                    <p class="text-xs text-red-600 font-medium p-3 bg-red-100 border border-red-300 rounded-xl text-center">
+                        ⚠️ **Using Mock Rates (Base: SGD):** Currency conversion is approximate.
+                    </p>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert From</label>
+                        <select id="fromUnitCurrency" class="input-field text-base" onchange="convertUnit()">
+                            <option value="SGD" selected>Singapore Dollar (SGD)</option>
+                            <option value="USD">US Dollar (USD)</option>
+                            <option value="EUR">Euro (EUR)</option>
+                            <option value="JPY">Japanese Yen (JPY)</option>
+                        </select>
+                    </div>
+                    <!-- Arrow for Currency (Indigo) -->
+                    <div class="flex justify-center py-2 text-indigo-600">↓</div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2 unit-label">Convert To</label>
+                        <select id="toUnitCurrency" class="input-field text-base" onchange="convertUnit()">
+                            <option value="USD" selected>US Dollar (USD)</option>
+                            <option value="EUR">Euro (EUR)</option>
+                            <option value="JPY">Japanese Yen (JPY)</option>
+                            <option value="SGD">Singapore Dollar (SGD)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Display -->
+            <div class="mt-8 pt-6 border-t border-gray-300">
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">Result:</h2>
+                <div id="resultOutput" class="result-box bg-gray-200 text-gray-800 border-gray-300">
+                    1 m = 0.001 km
+                </div>
+            </div>
+        </div>
+
+
+        <!-- === STANDARD CALCULATOR MODE (Dark Backdrop) === -->
+        <div id="calculatorMode" class="hidden">
+            <!-- This display area will only be shown in Calculator Mode -->
+            <div id="calcDisplayArea" class="bg-gray-700 rounded-xl p-4 mb-4 text-right overflow-hidden shadow-inner hidden">
+                <div id="calcPrevDisplay" class="text-sm text-gray-400 h-5"></div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3">
+                
+                <!-- Keypad buttons -->
+                <button class="utility-btn calc-btn col-span-2" data-action="clear">AC</button>
+                <button class="utility-btn calc-btn" data-action="delete">DEL</button>
+                <button class="op-btn calc-btn" data-operator="divide">/</button>
+
+                <button class="num-btn calc-btn" data-number="7">7</button>
+                <button class="num-btn calc-btn" data-number="8">8</button>
+                <button class="num-btn calc-btn" data-number="9">9</button>
+                <button class="op-btn calc-btn" data-operator="multiply">*</button>
+
+                <button class="num-btn calc-btn" data-number="4">4</button>
+                <button class="num-btn calc-btn" data-number="5">5</button>
+                <button class="num-btn calc-btn" data-number="6">6</button>
+                <button class="op-btn calc-btn" data-operator="subtract">-</button>
+
+                <button class="num-btn calc-btn" data-number="1">1</button>
+                <button class="num-btn calc-btn" data-number="2">2</button>
+                <button class="num-btn calc-btn" data-number="3">3</button>
+                <button class="op-btn calc-btn" data-operator="add">+</button>
+
+                <button class="num-btn calc-btn col-span-2" data-number="0">0</button>
+                <button class="num-btn calc-btn" data-number=".">.</button>
+                <button class="op-btn calc-btn" data-action="equals">=</button>
+            </div>
+            
+            <p class="text-xs text-gray-500 text-center mt-4">
+                Keyboard enabled: Use 0-9, + - * / . Enter=, Esc=AC, Backspace=DEL
+            </p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Shared Element References ---
+        const inputEl = document.getElementById('inputValue');
+        const resultOutputEl = document.getElementById('resultOutput');
+        const converterModeEl = document.getElementById('converterMode');
+        const calculatorModeEl = document.getElementById('calculatorMode');
+        const tabConverter = document.getElementById('tabConverter');
+        const tabCalculator = document.getElementById('tabCalculator');
+        const inputLabelEl = document.getElementById('inputLabel');
+        const calcDisplayAreaEl = document.getElementById('calcDisplayArea');
+
+        // Conversion block elements
+        const selectFields = document.querySelectorAll('#unitSelectionContainer .input-field');
+        // Targeting the new 'unit-label' class for color control
+        const converterLabels = document.querySelectorAll('#unitSelectionContainer .unit-label');
+        const errorTextCurrency = document.querySelector('#currencyConversionBlock p');
+        const allArrows = document.querySelectorAll('#unitSelectionContainer .flex'); // Target the arrow containers
+        
+        // Calculator display elements
+        const calcPrevDisplay = document.getElementById('calcPrevDisplay');
+        const calcCurrDisplay = inputEl; // Use the shared input field for current operand
+
+        let currentMode = 'converter';
+        let currentCategory = 'Length'; 
+
+        // Color map for dynamic styling
+        const categoryColorMap = {
+            'Length': 'amber',
+            'Volume': 'blue',
+            'Temperature': 'emerald',
+            'Currency': 'indigo'
+        };
+
+        // Conversion block elements (re-referenced for visibility toggling)
+        const lengthBlock = document.getElementById('lengthConversionBlock');
+        const volumeBlock = document.getElementById('volumeConversionBlock'); 
+        const tempBlock = document.getElementById('tempConversionBlock');
+        const currencyBlock = document.getElementById('currencyConversionBlock'); 
+
+        // --- UNIT CONVERTER LOGIC ---
+
+        // Linear conversion factors (Base unit: Meters)
+        const conversionFactors = {
+            toMeters: { 'cm': 0.01, 'm': 1, 'km': 1000, 'mi': 1609.34 },
+            fromMeters: { 'cm': 100, 'm': 1, 'km': 0.001, 'mi': 1 / 1609.34 },
+            // Volume conversions (Base unit: Liters)
+            toLiters: { 'ml': 0.001, 'l': 1, 'm3': 1000, 'gal': 3.78541 }, 
+            fromLiters: { 'ml': 1000, 'l': 1, 'm3': 0.001, 'gal': 1 / 3.78541 } 
+        };
+        
+        // Mock Exchange Rates (Base: 1 SGD to target currencies)
+        const currencyExchangeRates = {
+            'SGD': 1.00, 
+            'USD': 0.77, 
+            'EUR': 0.66,   
+            'JPY': 117.58 
+        };
+        const currencySymbols = { 'SGD': 'S$', 'USD': '$', 'EUR': '€', 'JPY': '¥' };
+
+        /** Switches the active conversion category and applies category-specific colors. */
+        function setCategory(category) {
+            currentCategory = category;
+            const colorName = categoryColorMap[category];
+            
+            // Define the specific color classes to apply/remove
+            const labelColorClass = `text-${colorName}-800`;
+            const arrowColorClass = `text-${colorName}-600`;
+
+            const catButtons = {
+                'Length': document.getElementById('catLengthBtn'),
+                'Volume': document.getElementById('catVolumeBtn'),
+                'Temperature': document.getElementById('catTempBtn'),
+                'Currency': document.getElementById('catCurrencyBtn')
+            };
+
+            // --- Update Button Styles and Visibility ---
+            const blocks = [lengthBlock, volumeBlock, tempBlock, currencyBlock];
+            blocks.forEach(block => block.classList.add('hidden'));
+
+            for (const cat in catButtons) {
+                const btn = catButtons[cat];
+                // Remove all specific active color classes
+                btn.classList.remove('cat-length-active', 'cat-volume-active', 'cat-temp-active', 'cat-currency-active', 'cat-inactive');
+
+                if (cat === category) {
+                    // Apply specific active color class
+                    btn.classList.add(`cat-${categoryColorMap[cat]}-active`);
+                } else {
+                    btn.classList.add('cat-inactive');
+                }
+            }
+            
+            // --- Clean Up All Dynamic Color Elements ---
+            // 1. Clear colors from all labels
+            const allLabels = document.querySelectorAll('#unitSelectionContainer .unit-label');
+            allLabels.forEach(label => {
+                label.classList.remove('text-amber-800', 'text-blue-800', 'text-emerald-800', 'text-indigo-800');
+            });
+            // 2. Clear all arrow colors
+            allArrows.forEach(arrow => {
+                arrow.classList.remove('text-amber-600', 'text-blue-600', 'text-emerald-600', 'text-indigo-600');
+            });
+
+
+            // --- Apply Colors to Active Block ---
+            let activeBlock;
+            if (category === 'Length') activeBlock = lengthBlock;
+            else if (category === 'Volume') activeBlock = volumeBlock;
+            else if (category === 'Temperature') activeBlock = tempBlock;
+            else if (category === 'Currency') activeBlock = currencyBlock;
+
+            if (activeBlock) {
+                 activeBlock.classList.remove('hidden');
+
+                 // Apply the new color to the visible labels (Headings)
+                 activeBlock.querySelectorAll('.unit-label').forEach(label => {
+                     label.classList.add(labelColorClass);
+                 });
+                 
+                 // Apply the new color to the visible arrow
+                 const activeArrow = activeBlock.querySelector('.flex');
+                 if (activeArrow) {
+                     activeArrow.classList.add(arrowColorClass);
+                 }
+            }
+
+
+            inputEl.value = '1'; 
+            convertUnit();
+        }
+
+        /** Performs the unit conversion based on the active category. */
+        function convertUnit() {
+            if (currentMode !== 'converter') return; 
+
+            let fromUnitId, toUnitId;
+            let isTempConversion = false;
+            let isCurrencyConversion = false;
+
+            if (currentCategory === 'Length') {
+                fromUnitId = 'fromUnitLength'; toUnitId = 'toUnitLength';
+            } else if (currentCategory === 'Volume') {
+                fromUnitId = 'fromUnitVolume'; toUnitId = 'toUnitVolume'; 
+            } else if (currentCategory === 'Temperature') {
+                fromUnitId = 'fromUnitTemperature'; toUnitId = 'toUnitTemperature'; isTempConversion = true;
+            } else if (currentCategory === 'Currency') {
+                fromUnitId = 'fromUnitCurrency'; toUnitId = 'toUnitCurrency'; isCurrencyConversion = true;
+            } else { return; }
+
+            const fromUnit = document.getElementById(fromUnitId).value;
+            const toUnit = document.getElementById(toUnitId).value;
+            const value = parseFloat(inputEl.value);
+
+            if (isNaN(value)) {
+                resultOutputEl.innerHTML = '<span class="text-red-600">Please enter a valid number.</span>';
+                return;
+            }
+
+            let result;
+            let fromSymbol = fromUnit;
+            let toSymbol = toUnit;
+            
+            // Conversion Logic
+            if (currentCategory === 'Length' || currentCategory === 'Volume') {
+                if (value < 0) {
+                    resultOutputEl.innerHTML = '<span class="text-red-600">Value cannot be negative.</span>';
+                    return;
+                }
+                const factors = conversionFactors;
+                const baseUnitKey = currentCategory === 'Length' ? 'toMeters' : 'toLiters';
+                const fromBaseUnitKey = currentCategory === 'Length' ? 'fromMeters' : 'fromLiters';
+
+                const baseValue = value * factors[baseUnitKey][fromUnit];
+                result = baseValue * factors[fromBaseUnitKey][toUnit];
+
+                if (currentCategory === 'Volume') {
+                    fromSymbol = fromUnit === 'm3' ? 'm³' : fromUnit;
+                    toSymbol = toUnit === 'm3' ? 'm³' : toUnit;
+                }
+            } else if (currentCategory === 'Temperature') {
+                if (fromUnit === 'C' && toUnit === 'F') result = (value * 9/5) + 32;
+                else if (fromUnit === 'F' && toUnit === 'C') result = (value - 32) * 5/9;
+                else result = value;
+
+                fromSymbol = fromUnit === 'C' ? '°C' : '°F';
+                toSymbol = toUnit === 'C' ? '°C' : '°F';
+            } else if (currentCategory === 'Currency') {
+                 if (value <= 0) {
+                    resultOutputEl.innerHTML = '<span class="text-red-600">Currency value must be positive.</span>';
+                    return;
+                }
+                const rateFrom = currencyExchangeRates[fromUnit];
+                const rateTo = currencyExchangeRates[toUnit];
+                result = value * (rateTo / rateFrom);
+
+                fromSymbol = currencySymbols[fromUnit];
+                toSymbol = currencySymbols[toUnit];
+            }
+
+            // Display Result
+            let formattedResult;
+            if (isTempConversion || isCurrencyConversion) { 
+                formattedResult = result.toFixed(isCurrencyConversion && toUnit === 'JPY' ? 0 : 2);
+            } else {
+                formattedResult = result.toFixed(8).replace(/\.?0+$/, "");
+            }
+
+            // Determine the active color class for the result text
+            const colorName = categoryColorMap[currentCategory];
+            const resultColorClass = `text-${colorName}-700`; // Use -700 for better contrast
+
+            resultOutputEl.innerHTML = `
+                <span class="text-gray-900 font-bold">${value} ${fromSymbol}</span> =
+                <span class="${resultColorClass} font-bold">${formattedResult} ${toSymbol}</span>
+            `;
+        }
+
+        // --- STANDARD CALCULATOR LOGIC (Class-based from latest file) ---
+        class Calculator {
+            constructor(previousOperandTextElement, currentOperandTextElement) {
+                this.previousOperandTextElement = previousOperandTextElement;
+                this.currentOperandTextElement = currentOperandTextElement;
+                this.clear();
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.updateDisplay();
+            }
+
+            delete() {
+                if (this.currentOperand === '0' || this.currentOperand === '') {
+                    return;
+                }
+                this.currentOperand = this.currentOperand.toString().slice(0, -1);
+                if (this.currentOperand === '') {
+                    this.currentOperand = '0';
+                }
+                this.updateDisplay();
+            }
+
+            appendNumber(number) {
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number.toString();
+                } else {
+                    this.currentOperand = this.currentOperand.toString() + number.toString();
+                }
+                this.updateDisplay();
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+
+                if (this.previousOperand !== '') {
+                    this.compute();
+                }
+
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '';
+                this.updateDisplay();
+            }
+
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(prev) || isNaN(current)) return;
+
+                switch (this.operation) {
+                    case 'add': computation = prev + current; break;
+                    case 'subtract': computation = prev - current; break;
+                    case 'multiply': computation = prev * current; break;
+                    case 'divide': 
+                        if (current === 0) {
+                            this.currentOperand = 'Error';
+                            this.previousOperand = '';
+                            this.operation = undefined;
+                            this.updateDisplay();
+                            return;
+                        }
+                        computation = prev / current; 
+                        break;
+                    default: return;
+                }
+                this.currentOperand = parseFloat(computation.toFixed(10)).toString();
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.updateDisplay();
+            }
+
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                let integerDisplay;
+                
+                if (stringNumber === 'Error') return 'Error';
+
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+                }
+                if (decimalDigits != null) {
+                    return `${integerDisplay}.${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+
+            updateDisplay() {
+                this.currentOperandTextElement.innerText = this.getDisplayNumber(this.currentOperand);
+                if (this.operation != null) {
+                    const opSymbolMap = { 'add': '+', 'subtract': '-', 'multiply': '×', 'divide': '÷' };
+                    const symbol = opSymbolMap[this.operation] || this.operation;
+
+                    this.previousOperandTextElement.innerText = 
+                        `${this.getDisplayNumber(this.previousOperand)} ${symbol}`;
+                } else {
+                    this.previousOperandTextElement.innerText = '';
+                }
+            }
+        }
+        
+        // Initialize Calculator
+        const calculator = new Calculator(calcPrevDisplay, calcCurrDisplay);
+
+        // --- BUTTON CLICK HANDLERS & KEYBOARD HANDLER ---
+        
+        document.querySelectorAll('[data-number], [data-operator], [data-action]').forEach(button => {
+            button.addEventListener('click', () => {
+                if(currentMode === 'calculator') {
+                    const action = button.dataset.action;
+                    const operator = button.dataset.operator;
+                    const number = button.dataset.number;
+
+                    if (action === 'equals') calculator.compute();
+                    else if (action === 'clear') calculator.clear();
+                    else if (action === 'delete') calculator.delete();
+                    else if (operator) calculator.chooseOperation(operator);
+                    else if (number) calculator.appendNumber(number);
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (currentMode !== 'calculator') return;
+
+            const key = event.key;
+            let buttonToAnimate = null;
+
+            if (/[0-9]|\./.test(key)) {
+                calculator.appendNumber(key);
+                buttonToAnimate = document.querySelector(`[data-number="${key}"]`);
+            }
+            else if (/[+\-*/]/.test(key)) {
+                let operationName;
+                switch (key) {
+                    case '+': operationName = 'add'; break;
+                    case '-': operationName = 'subtract'; break;
+                    case '*': operationName = 'multiply'; break;
+                    case '/': operationName = 'divide'; break;
+                }
+                calculator.chooseOperation(operationName);
+                buttonToAnimate = document.querySelector(`[data-operator="${operationName}"]`);
+            }
+            else if (key === '=' || key === 'Enter') {
+                event.preventDefault(); 
+                calculator.compute();
+                buttonToAnimate = document.querySelector('[data-action="equals"]');
+            }
+            else if (key === 'Backspace') {
+                calculator.delete();
+                buttonToAnimate = document.querySelector('[data-action="delete"]');
+            }
+            else if (key === 'Escape') {
+                calculator.clear();
+                buttonToAnimate = document.querySelector('[data-action="clear"]');
+            }
+            
+            if(buttonToAnimate) { 
+                buttonToAnimate.classList.add('scale-90'); 
+                setTimeout(() => buttonToAnimate.classList.remove('scale-90'), 100);
+            }
+        });
+
+
+        // --- MODE SWITCHER & INITIALIZATION ---
+
+        function setMode(mode) {
+            currentMode = mode;
+
+            // 1. Reset shared input styles
+            inputEl.classList.remove('text-4xl', 'font-light', 'bg-gray-700', 'text-white', 'border-gray-700', 'bg-gray-100', 'text-gray-900', 'border-gray-300');
+            inputEl.classList.add('input-field', 'font-mono');
+            
+            if (mode === 'converter') {
+                // UI: Show Converter (Light Mode), Hide Calculator
+                converterModeEl.classList.remove('hidden');
+                calculatorModeEl.classList.add('hidden');
+                calcDisplayAreaEl.classList.add('hidden');
+                
+                // Tabs
+                tabConverter.classList.add('tab-active');
+                tabConverter.classList.remove('tab-inactive');
+                tabCalculator.classList.add('tab-inactive');
+                tabCalculator.classList.remove('tab-active');
+
+                // Apply Light Theme to Converter elements
+                inputEl.classList.add('bg-gray-100', 'text-gray-900', 'border-gray-300');
+                
+                selectFields.forEach(el => el.classList.add('bg-gray-100', 'text-gray-900', 'border-gray-300'));
+                resultOutputEl.classList.add('bg-gray-200', 'text-gray-800', 'border-gray-300');
+                
+                // Special element adjustments for light mode
+                errorTextCurrency.classList.add('text-red-600', 'bg-red-100', 'border-red-300');
+                errorTextCurrency.classList.remove('text-red-400', 'bg-gray-700', 'border-red-800');
+
+                // Logic: Enable converter input, run conversion
+                inputEl.removeAttribute('readonly'); 
+                inputEl.oninput = () => convertUnit();
+                inputLabelEl.textContent = 'Value to Convert';
+                setCategory(currentCategory); // Ensure the correct category is shown and calculated
+            } else { // calculator mode (Dark Mode)
+                // UI: Show Calculator, Hide Converter
+                converterModeEl.classList.add('hidden');
+                calculatorModeEl.classList.remove('hidden');
+                calcDisplayAreaEl.classList.remove('hidden');
+
+                // Tabs
+                tabCalculator.classList.add('tab-active');
+                tabCalculator.classList.remove('tab-inactive');
+                tabConverter.classList.add('tab-inactive');
+                tabConverter.classList.remove('tab-active');
+
+                // Apply Dark Theme to Calculator display
+                inputEl.classList.add('bg-gray-700', 'text-white', 'border-gray-700', 'text-4xl', 'font-light');
+                
+                // Logic: Disable direct input, use calculator class for display
+                inputEl.setAttribute('readonly', true); 
+                inputEl.oninput = null; 
+                inputLabelEl.textContent = 'Current Operand';
+                
+                // Remove all dynamic label colors and set to a default dark theme color (gray)
+                converterLabels.forEach(label => {
+                    label.classList.remove('text-amber-800', 'text-blue-800', 'text-emerald-800', 'text-indigo-800');
+                    label.classList.add('text-gray-400');
+                });
+                
+                calculator.clear(); // Reset calculator state
+            }
+        }
+
+        window.onload = function() {
+            // Set initial style for tabs
+            tabConverter.classList.add('tab-inactive');
+            tabCalculator.classList.add('tab-inactive');
+            
+            setMode('converter'); // Start in the converter mode with the new light theme
+        };
+
+    </script>
+</body>
+</html>
